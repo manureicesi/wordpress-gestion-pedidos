@@ -224,35 +224,54 @@
   });
 
   // ── Toggle pagado ───────────────────────────────────────────────────────
-  $(document).on('click', '.gpi-btn-pagado', function () {
-    var $btn   = $(this);
-    var id     = $btn.data('id');
-    var pagado = $btn.hasClass('pagado');
-    var msg    = pagado ? '¿Marcar este pedido como NO pagado?' : '¿Marcar este pedido como pagado?';
-    if (!confirm(msg)) return;
 
-    $.post(GPI.ajax_url, {
-      action:    'gpi_toggle_pagado',
-      nonce:      GPI.nonce,
-      pedido_id:  id,
-    }, function (res) {
-      if (res.success) {
-        var pagado = res.data.pagado;
-        $btn.toggleClass('pagado', pagado)
-            .attr('title', pagado ? 'Marcar como no pagado' : 'Marcar como pagado')
-            .html(pagado ? '💰' : '🪙');
-        var $row  = $btn.closest('tr');
-        var $cell = $row.find('td:nth-child(7)');
-        var txt   = $cell.text().replace(' ✅', '');
-        if (pagado) {
-          $cell.html(txt + ' <span class="gpi-pagado-badge" title="Pagado">✅</span>');
-        } else {
-          $cell.html(txt);
-        }
+  function gpiFormatEuros(n) {
+    return Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  }
+
+  /** Llama al AJAX de pagado/presupuesto y actualiza el icono y la celda del precio. */
+  function gpiGuardarPagado($btn, id, presupuesto, pagado) {
+    var datos = { action: 'gpi_toggle_pagado', nonce: GPI.nonce, pedido_id: id, pagado: pagado ? 1 : 0 };
+    if (presupuesto !== null) datos.presupuesto = presupuesto;
+
+    $.post(GPI.ajax_url, datos, function (res) {
+      if (!res.success) { alert('Error: ' + (res.data || '')); return; }
+      var p = res.data.pagado;
+      $btn.toggleClass('pagado', p)
+          .data('presupuesto', res.data.presupuesto)
+          .attr('data-tooltip', p ? 'Marcar como no pagado' : 'Marcar como pagado')
+          .html(p ? '💰' : '🪙');
+      var $cell = $btn.closest('tr').find('td:nth-child(7)');
+      if (res.data.presupuesto > 0) {
+        $cell.html(gpiFormatEuros(res.data.presupuesto) + (p ? ' <span class="gpi-pagado-badge" title="Pagado">✅</span>' : ''));
       } else {
-        alert('Error: ' + (res.data || ''));
+        $cell.html('—');
       }
+    }).fail(function () {
+      alert('Error de red al cambiar el estado de pago.');
     });
+  }
+
+  $(document).on('click', '.gpi-btn-pagado', function () {
+    var $btn        = $(this);
+    var id          = $btn.data('id');
+    var pagado      = $btn.hasClass('pagado');
+    var presupuesto = parseFloat($btn.data('presupuesto')) || 0;
+
+    // Sin precio todavía: pedirlo primero, y luego preguntar si se marca como pagado.
+    if (!pagado && presupuesto <= 0) {
+      var txt = prompt('Este pedido no tiene precio. Introduce el presupuesto (€):');
+      if (txt === null) return;
+      var precio = parseFloat(txt.replace(',', '.').trim());
+      if (isNaN(precio) || precio < 0) { alert('Precio no válido.'); return; }
+      var marcarPagado = confirm('Presupuesto: ' + gpiFormatEuros(precio) + '.\n¿Marcar también este pedido como pagado?');
+      gpiGuardarPagado($btn, id, precio, marcarPagado);
+      return;
+    }
+
+    var msg = pagado ? '¿Marcar este pedido como NO pagado?' : '¿Marcar este pedido como pagado?';
+    if (!confirm(msg)) return;
+    gpiGuardarPagado($btn, id, null, !pagado);
   });
 
   // ── Imprimir ticket ──────────────────────────────────────────────────────

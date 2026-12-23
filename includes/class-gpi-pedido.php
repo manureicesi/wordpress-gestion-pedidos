@@ -33,4 +33,28 @@ class GPI_Pedido {
         }
         return add_query_arg( 'pedido', urlencode( $numero ), home_url( '/' ) );
     }
+
+    /**
+     * Enlace de WhatsApp (wa.me) con el mensaje predefinido de Ajustes, ya rellenado para
+     * este pedido. Null si el pedido no tiene teléfono.
+     */
+    public static function whatsapp_url( $pedido ) {
+        $telefono = preg_replace( '/[^0-9]/', '', (string) ( $pedido->telefono ?? '' ) );
+        if ( ! $telefono ) {
+            return null;
+        }
+        $plantilla = get_option( 'gpi_whatsapp_mensaje', 'Hola {solicitante}, te escribimos por tu pedido {numero}.' );
+        $texto = str_replace(
+            [ '{solicitante}', '{numero}', '{descripcion}', '{presupuesto}', '{url}' ],
+            [
+                $pedido->solicitante ?? '',
+                $pedido->numero ?? '',
+                $pedido->descripcion ?? '',
+                number_format( (float) ( $pedido->presupuesto ?? 0 ), 2, ',', '.' ) . ' €',
+                self::get_tracking_url( $pedido->numero ?? '' ),
+            ],
+            $plantilla
+        );
+        return 'https://wa.me/' . $telefono . '?text=' . rawurlencode( $texto );
+    }
 }

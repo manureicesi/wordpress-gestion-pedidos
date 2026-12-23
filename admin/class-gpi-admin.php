@@ -380,6 +380,11 @@ class GPI_Admin {
         }
     }
 
+    /**
+     * Cambia si un pedido está pagado. Sin más datos, alterna el valor actual (comportamiento
+     * de siempre). Si llega 'presupuesto', también lo guarda (para cuando el pedido no tenía
+     * precio todavía); si llega 'pagado', fija ese valor en vez de alternar.
+     */
     public function ajax_toggle_pagado() {
         $this->verify_nonce();
         $pedido_id = absint( $_POST['pedido_id'] ?? 0 );
@@ -387,9 +392,17 @@ class GPI_Admin {
         if ( ! $pedido ) {
             wp_send_json_error( 'Pedido no encontrado.' );
         }
-        $nuevo = $pedido->pagado ? 0 : 1;
-        if ( GPI_Database::update_pedido( $pedido_id, [ 'pagado' => $nuevo ] ) ) {
-            wp_send_json_success( [ 'pagado' => $nuevo ] );
+        $data = [];
+        if ( isset( $_POST['presupuesto'] ) && '' !== $_POST['presupuesto'] ) {
+            $data['presupuesto'] = max( 0, floatval( wp_unslash( $_POST['presupuesto'] ) ) );
+        }
+        $data['pagado'] = isset( $_POST['pagado'] ) ? ( absint( $_POST['pagado'] ) ? 1 : 0 ) : ( $pedido->pagado ? 0 : 1 );
+
+        if ( GPI_Database::update_pedido( $pedido_id, $data ) ) {
+            wp_send_json_success( [
+                'pagado'      => $data['pagado'],
+                'presupuesto' => $data['presupuesto'] ?? $pedido->presupuesto,
+            ] );
         } else {
             wp_send_json_error( 'Error al cambiar estado de pago.' );
         }
@@ -687,6 +700,7 @@ class GPI_Admin {
         update_option( 'gpi_ticket_ancho',     sanitize_text_field( wp_unslash( $_POST['gpi_ticket_ancho']    ?? '80mm' ) ) );
         update_option( 'gpi_tracking_page_id', absint( $_POST['gpi_tracking_page_id'] ?? 0 ) );
         update_option( 'gpi_mostrar_qr',       isset( $_POST['gpi_mostrar_qr'] ) ? '1' : '0' );
+        update_option( 'gpi_whatsapp_mensaje', sanitize_textarea_field( wp_unslash( $_POST['gpi_whatsapp_mensaje'] ?? '' ) ) );
 
         // Impresora térmica (QZ Tray / ESC/POS)
         $metodo = sanitize_key( wp_unslash( $_POST['gpi_print_metodo'] ?? 'navegador' ) );
