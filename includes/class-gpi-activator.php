@@ -53,6 +53,9 @@ class GPI_Activator {
 
         // ── gpi_etiquetas table ───────────────────────────────────────────
         self::create_etiquetas_table();
+
+        // ── gpi_stock / gpi_ventas tables (lo que sube el TPV) ────────────
+        self::create_tpv_tables();
     }
 
     private static function create_tables() {
@@ -126,6 +129,41 @@ class GPI_Activator {
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
+    }
+
+    private static function create_tpv_tables() {
+        global $wpdb;
+        $charset = $wpdb->get_charset_collate();
+
+        $sql_stock = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}gpi_stock (
+            id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            sku            VARCHAR(64)     NOT NULL,
+            nombre         VARCHAR(190)    NOT NULL,
+            stock          DECIMAL(12,3)   NOT NULL DEFAULT 0,
+            precio         DECIMAL(10,2)   NOT NULL DEFAULT 0,
+            actualizado_en DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY idx_sku (sku)
+        ) $charset;";
+
+        $sql_ventas = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}gpi_ventas (
+            id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            tpv_id        VARCHAR(64)     NOT NULL,
+            numero        BIGINT          NOT NULL,
+            creado_en     DATETIME        NOT NULL,
+            total         DECIMAL(10,2)   NOT NULL DEFAULT 0,
+            es_devolucion TINYINT(1)      NOT NULL DEFAULT 0,
+            metodos       TEXT            NOT NULL,
+            lineas        LONGTEXT        NOT NULL,
+            recibido_en   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY idx_tpv (tpv_id),
+            KEY idx_fecha (creado_en)
+        ) $charset;";
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta( $sql_stock );
+        dbDelta( $sql_ventas );
     }
 
     private static function insert_default_estados() {

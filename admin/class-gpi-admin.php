@@ -53,12 +53,28 @@ class GPI_Admin {
             'manage_woocommerce', 'gpi-nuevo-pedido', [ $this, 'page_nuevo_pedido' ]
         );
         add_submenu_page(
+            'gpi-pedidos', 'Stock', 'Stock',
+            'manage_woocommerce', 'gpi-stock', [ $this, 'page_stock' ]
+        );
+        add_submenu_page(
+            'gpi-pedidos', 'Tickets', 'Tickets',
+            'manage_woocommerce', 'gpi-tickets', [ $this, 'page_tickets' ]
+        );
+        add_submenu_page(
+            'gpi-pedidos', 'Informes', 'Informes',
+            'manage_woocommerce', 'gpi-informes', [ $this, 'page_informes' ]
+        );
+        add_submenu_page(
             'gpi-pedidos', 'Ajustes', 'Ajustes',
             'manage_woocommerce', 'gpi-ajustes', [ $this, 'page_ajustes' ]
         );
         add_submenu_page(
             'gpi-pedidos', 'Editar Pedido', null,
             'manage_woocommerce', 'gpi-editar-pedido', [ $this, 'page_editar_pedido' ]
+        );
+        add_submenu_page(
+            'gpi-pedidos', 'Ticket', null,
+            'manage_woocommerce', 'gpi-ticket', [ $this, 'page_ticket' ]
         );
     }
 
@@ -243,6 +259,44 @@ class GPI_Admin {
         $pages     = ceil( $total / $per_page );
 
         include GPI_PLUGIN_DIR . 'admin/views/lista-pedidos.php';
+    }
+
+    // ── STOCK, TICKETS E INFORMES (lo que comparte el TPV) ────────────────
+
+    public function page_stock() {
+        $search   = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+        $paged    = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+        $per_page = 50;
+        $stock    = GPI_Database::get_stock( $search, $per_page, $paged );
+        $total    = GPI_Database::count_stock( $search );
+        $pages    = (int) ceil( $total / $per_page );
+        include GPI_PLUGIN_DIR . 'admin/views/stock.php';
+    }
+
+    public function page_tickets() {
+        $desde    = isset( $_GET['desde'] ) ? sanitize_text_field( wp_unslash( $_GET['desde'] ) ) : '';
+        $hasta    = isset( $_GET['hasta'] ) ? sanitize_text_field( wp_unslash( $_GET['hasta'] ) ) : '';
+        $paged    = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
+        $per_page = 50;
+        $ventas   = GPI_Database::get_ventas( compact( 'desde', 'hasta', 'per_page', 'paged' ) );
+        $total    = GPI_Database::count_ventas( $desde, $hasta );
+        $pages    = (int) ceil( $total / $per_page );
+        include GPI_PLUGIN_DIR . 'admin/views/tickets.php';
+    }
+
+    public function page_ticket() {
+        $venta = GPI_Database::get_venta( absint( $_GET['id'] ?? 0 ) );
+        if ( ! $venta ) {
+            wp_die( 'Tique no encontrado.' );
+        }
+        include GPI_PLUGIN_DIR . 'admin/views/ticket-detalle.php';
+    }
+
+    public function page_informes() {
+        $hasta   = isset( $_GET['hasta'] ) ? sanitize_text_field( wp_unslash( $_GET['hasta'] ) ) : current_time( 'Y-m-d' );
+        $desde   = isset( $_GET['desde'] ) ? sanitize_text_field( wp_unslash( $_GET['desde'] ) ) : gmdate( 'Y-m-d', strtotime( $hasta . ' -29 days' ) );
+        $informe = GPI_Database::get_informes( $desde, $hasta );
+        include GPI_PLUGIN_DIR . 'admin/views/informes.php';
     }
 
     public function page_nuevo_pedido() {
