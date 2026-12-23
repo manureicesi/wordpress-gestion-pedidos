@@ -25,6 +25,15 @@ PLUGIN=gestion-pedidos-internos && DEST="$(pwd)/${PLUGIN}.zip" && zip -r "$DEST"
 
 ---
 
+## Conexión con el TPV (API REST)
+
+Desde la versión 1.4.0 el TPV puede ver, crear y cobrar pedidos. Usa las claves REST de WooCommerce
+(*WooCommerce → Ajustes → Avanzado → REST API*, permiso de lectura y escritura, de un usuario administrador o gestor de tienda).
+
+Rutas bajo `/wp-json/wc-gpi/v1`: `info`, `pedidos` (listar y crear), `pedidos/{id}`, `pedidos/{id}/estado` y `pedidos/{id}/pagado`.
+
+---
+
 ## Instalación
 
 1. Copia la carpeta `gestion-pedidos-internos` a `/wp-content/plugins/`
