@@ -19,6 +19,7 @@ includes/
   class-gpi-pedido.php              Generación de número de pedido, URL tracking
   class-gpi-qr.php                  Generación de QR para tickets
   class-gpi-print.php               Renderizado del ticket de impresión
+  class-gpi-rest.php                API REST (wc-gpi/v1) para el TPV de la tienda
 admin/
   class-gpi-admin.php               Menús WP, AJAX handlers, lógica admin
   views/
@@ -75,6 +76,10 @@ assets/
 - `gpi_export_csv` — descargar CSV de pedidos filtrados
 - `gpi_qz_cert` — generar / guardar / borrar certificado QZ (`manage_options`)
 - `gpi_qz_descargar_cert` — descargar `override.crt` (`manage_options`)
+
+## API REST
+- Espacio `wc-gpi/v1` (el prefijo `wc-` hace que valgan las claves REST de WooCommerce)
+- La usa el TPV: cambiar rutas o campos rompe la integración
 
 ## Flujo de datos principal
 1. `plugins_loaded` → `gpi_run()` → `GPI_Activator::maybe_upgrade()` (migraciones) + init Admin + Public
