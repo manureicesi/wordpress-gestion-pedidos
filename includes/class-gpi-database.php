@@ -54,11 +54,14 @@ class GPI_Database {
 
         $sql = "SELECT p.*, e.nombre AS estado_nombre, e.color AS estado_color, e.slug AS estado_slug,
                        u.display_name AS creador_nombre,
-                       et.nombre AS etiqueta_nombre, et.color AS etiqueta_color
+                       et.nombre AS etiqueta_nombre, et.color AS etiqueta_color,
+                       wc.display_name AS wc_customer_nombre, prod.post_title AS wc_product_nombre
                 FROM {$wpdb->prefix}gpi_pedidos p
                 LEFT JOIN {$wpdb->prefix}gpi_estados e ON p.estado_id = e.id
                 LEFT JOIN {$wpdb->users} u ON p.creado_por = u.ID
                 LEFT JOIN {$wpdb->prefix}gpi_etiquetas et ON p.etiqueta_id = et.id
+                LEFT JOIN {$wpdb->users} wc ON p.wc_customer_id = wc.ID
+                LEFT JOIN {$wpdb->posts} prod ON p.wc_product_id = prod.ID
                 WHERE $where
                 ORDER BY $orderby $order
                 LIMIT %d OFFSET %d";
@@ -167,11 +170,14 @@ class GPI_Database {
         return $wpdb->get_row( $wpdb->prepare(
             "SELECT p.*, e.nombre AS estado_nombre, e.color AS estado_color, e.slug AS estado_slug,
                     u.display_name AS creador_nombre,
-                    et.nombre AS etiqueta_nombre, et.color AS etiqueta_color
+                    et.nombre AS etiqueta_nombre, et.color AS etiqueta_color,
+                    wc.display_name AS wc_customer_nombre, prod.post_title AS wc_product_nombre
              FROM {$wpdb->prefix}gpi_pedidos p
              LEFT JOIN {$wpdb->prefix}gpi_estados e ON p.estado_id = e.id
              LEFT JOIN {$wpdb->users} u ON p.creado_por = u.ID
              LEFT JOIN {$wpdb->prefix}gpi_etiquetas et ON p.etiqueta_id = et.id
+             LEFT JOIN {$wpdb->users} wc ON p.wc_customer_id = wc.ID
+             LEFT JOIN {$wpdb->posts} prod ON p.wc_product_id = prod.ID
              WHERE p.id = %d", $id
         ) );
     }
@@ -189,17 +195,19 @@ class GPI_Database {
     public static function insert_pedido( $data ) {
         global $wpdb;
         $result = $wpdb->insert( $wpdb->prefix . 'gpi_pedidos', [
-            'numero'      => $data['numero'],
-            'solicitante' => sanitize_text_field( $data['solicitante'] ),
-            'descripcion' => sanitize_textarea_field( $data['descripcion'] ),
-            'estado_id'   => 1,
-            'etiqueta_id' => isset( $data['etiqueta_id'] ) && $data['etiqueta_id'] > 0 ? absint( $data['etiqueta_id'] ) : null,
-            'notas'       => isset( $data['notas'] ) ? sanitize_textarea_field( $data['notas'] ) : '',
-            'presupuesto' => isset( $data['presupuesto'] ) ? floatval( $data['presupuesto'] ) : 0,
-            'pagado'      => isset( $data['pagado'] ) ? (int) $data['pagado'] : 0,
-            'telefono'    => isset( $data['telefono'] ) ? sanitize_text_field( $data['telefono'] ) : '',
-            'email'       => isset( $data['email'] ) ? sanitize_email( $data['email'] ) : '',
-            'creado_por'  => get_current_user_id(),
+            'numero'         => $data['numero'],
+            'solicitante'    => sanitize_text_field( $data['solicitante'] ),
+            'descripcion'    => sanitize_textarea_field( $data['descripcion'] ),
+            'estado_id'      => 1,
+            'etiqueta_id'    => isset( $data['etiqueta_id'] ) && $data['etiqueta_id'] > 0 ? absint( $data['etiqueta_id'] ) : null,
+            'notas'          => isset( $data['notas'] ) ? sanitize_textarea_field( $data['notas'] ) : '',
+            'presupuesto'    => isset( $data['presupuesto'] ) ? floatval( $data['presupuesto'] ) : 0,
+            'pagado'         => isset( $data['pagado'] ) ? (int) $data['pagado'] : 0,
+            'telefono'       => isset( $data['telefono'] ) ? sanitize_text_field( $data['telefono'] ) : '',
+            'email'          => isset( $data['email'] ) ? sanitize_email( $data['email'] ) : '',
+            'wc_customer_id' => isset( $data['wc_customer_id'] ) && $data['wc_customer_id'] > 0 ? absint( $data['wc_customer_id'] ) : null,
+            'wc_product_id'  => isset( $data['wc_product_id'] ) && $data['wc_product_id'] > 0 ? absint( $data['wc_product_id'] ) : null,
+            'creado_por'     => get_current_user_id(),
         ] );
         if ( $result ) {
             $id = $wpdb->insert_id;
@@ -253,6 +261,12 @@ class GPI_Database {
         if ( array_key_exists( 'etiqueta_id', $data ) ) {
             $update['etiqueta_id'] = ( $data['etiqueta_id'] > 0 ) ? absint( $data['etiqueta_id'] ) : null;
         }
+        if ( array_key_exists( 'wc_customer_id', $data ) ) {
+            $update['wc_customer_id'] = ( $data['wc_customer_id'] > 0 ) ? absint( $data['wc_customer_id'] ) : null;
+        }
+        if ( array_key_exists( 'wc_product_id', $data ) ) {
+            $update['wc_product_id'] = ( $data['wc_product_id'] > 0 ) ? absint( $data['wc_product_id'] ) : null;
+        }
         if ( empty( $update ) ) {
             return false;
         }
@@ -271,15 +285,75 @@ class GPI_Database {
     public static function search_solicitantes( $q ) {
         global $wpdb;
         $like = '%' . $wpdb->esc_like( $q ) . '%';
-        return $wpdb->get_results( $wpdb->prepare(
-            "SELECT solicitante, telefono, email, MAX(creado_en) AS ultimo
+        $historial = $wpdb->get_results( $wpdb->prepare(
+            "SELECT solicitante, telefono, email, wc_customer_id, MAX(creado_en) AS ultimo
              FROM {$wpdb->prefix}gpi_pedidos
              WHERE solicitante LIKE %s
-             GROUP BY solicitante, telefono, email
+             GROUP BY solicitante, telefono, email, wc_customer_id
              ORDER BY ultimo DESC
              LIMIT 10",
             $like
         ) );
+        // Los de la tienda primero: son el dato «de verdad», el historial puede llevar erratas repetidas.
+        $clientes = array_map( function ( $c ) {
+            $c->ultimo = null;
+            return $c;
+        }, self::search_wc_clientes( $q ) );
+
+        $vistos = [];
+        $out    = [];
+        foreach ( array_merge( $clientes, $historial ) as $c ) {
+            $clave = $c->wc_customer_id ? 'wc' . $c->wc_customer_id : $c->solicitante . '|' . $c->email;
+            if ( isset( $vistos[ $clave ] ) ) {
+                continue;
+            }
+            $vistos[ $clave ] = true;
+            $out[]            = $c;
+        }
+        return array_slice( $out, 0, 10 );
+    }
+
+    /** Clientes de la tienda (WooCommerce) que coinciden por nombre, email o teléfono. */
+    public static function search_wc_clientes( $q ) {
+        if ( ! function_exists( 'wc_get_customer_id_by_user' ) && ! class_exists( 'WooCommerce' ) ) {
+            return [];
+        }
+        $comun = [ 'number' => 8, 'fields' => [ 'ID', 'display_name', 'user_email' ] ];
+        $por_nombre = get_users( array_merge( $comun, [ 'search' => '*' . $q . '*', 'search_columns' => [ 'display_name', 'user_email', 'user_login' ] ] ) );
+        $por_telefono = get_users( array_merge( $comun, [
+            'meta_query' => [ [ 'key' => 'billing_phone', 'value' => $q, 'compare' => 'LIKE' ] ],
+        ] ) );
+
+        $vistos = [];
+        $out    = [];
+        foreach ( array_merge( $por_nombre, $por_telefono ) as $u ) {
+            if ( isset( $vistos[ $u->ID ] ) ) {
+                continue;
+            }
+            $vistos[ $u->ID ] = true;
+            $out[]            = (object) [
+                'solicitante'    => $u->display_name,
+                'telefono'       => get_user_meta( $u->ID, 'billing_phone', true ),
+                'email'          => $u->user_email,
+                'wc_customer_id' => $u->ID,
+            ];
+        }
+        return $out;
+    }
+
+    /** Productos de la tienda (WooCommerce) que coinciden con la búsqueda. */
+    public static function search_wc_productos( $q ) {
+        if ( ! function_exists( 'wc_get_products' ) ) {
+            return [];
+        }
+        $productos = wc_get_products( [ 'search' => $q, 'limit' => 10, 'status' => 'publish', 'orderby' => 'title', 'order' => 'ASC' ] );
+        return array_map( function ( $p ) {
+            return [
+                'id'     => $p->get_id(),
+                'nombre' => $p->get_name(),
+                'precio' => (float) $p->get_price(),
+            ];
+        }, $productos );
     }
 
     public static function delete_pedido( $id ) {
@@ -476,5 +550,166 @@ class GPI_Database {
             return new WP_Error( 'en_uso', "No se puede eliminar: {$count} pedido(s) usan esta etiqueta." );
         }
         return $wpdb->delete( $wpdb->prefix . 'gpi_etiquetas', [ 'id' => $id ] ) !== false;
+    }
+
+    // ── STOCK Y TIQUES DEL TPV ───────────────────────────────────────────
+
+    /** Guarda o actualiza el stock de varios artículos (por SKU) de una tacada. */
+    public static function upsert_stock( $items ) {
+        global $wpdb;
+        $tabla = $wpdb->prefix . 'gpi_stock';
+        foreach ( $items as $item ) {
+            $sku = sanitize_text_field( $item['sku'] ?? '' );
+            if ( '' === $sku ) {
+                continue;
+            }
+            $wpdb->query( $wpdb->prepare(
+                "INSERT INTO $tabla (sku, nombre, stock, precio) VALUES (%s, %s, %f, %f)
+                 ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), stock = VALUES(stock), precio = VALUES(precio)",
+                $sku,
+                sanitize_text_field( $item['nombre'] ?? '' ),
+                floatval( $item['stock'] ?? 0 ),
+                floatval( $item['precio'] ?? 0 )
+            ) );
+        }
+    }
+
+    public static function get_stock( $search = '', $per_page = 50, $paged = 1 ) {
+        global $wpdb;
+        $where  = '1=1';
+        $values = [];
+        if ( '' !== $search ) {
+            $where   .= ' AND (sku LIKE %s OR nombre LIKE %s)';
+            $like     = '%' . $wpdb->esc_like( $search ) . '%';
+            $values[] = $like;
+            $values[] = $like;
+        }
+        $values[] = max( 1, (int) $per_page );
+        $values[] = ( max( 1, (int) $paged ) - 1 ) * max( 1, (int) $per_page );
+        $sql = "SELECT * FROM {$wpdb->prefix}gpi_stock WHERE $where ORDER BY nombre ASC LIMIT %d OFFSET %d";
+        return $wpdb->get_results( $wpdb->prepare( $sql, ...$values ) );
+    }
+
+    public static function count_stock( $search = '' ) {
+        global $wpdb;
+        if ( '' === $search ) {
+            return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}gpi_stock" );
+        }
+        $like = '%' . $wpdb->esc_like( $search ) . '%';
+        return (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM {$wpdb->prefix}gpi_stock WHERE sku LIKE %s OR nombre LIKE %s", $like, $like
+        ) );
+    }
+
+    /** Guarda un tique del TPV. Repetirlo (mismo tpv_id) solo lo actualiza: no duplica. */
+    public static function upsert_venta( $v ) {
+        global $wpdb;
+        $tabla = $wpdb->prefix . 'gpi_ventas';
+        return $wpdb->query( $wpdb->prepare(
+            "INSERT INTO $tabla (tpv_id, numero, creado_en, total, es_devolucion, metodos, lineas) VALUES (%s, %d, %s, %f, %d, %s, %s)
+             ON DUPLICATE KEY UPDATE numero = VALUES(numero), creado_en = VALUES(creado_en), total = VALUES(total),
+                 es_devolucion = VALUES(es_devolucion), metodos = VALUES(metodos), lineas = VALUES(lineas)",
+            sanitize_text_field( $v['id'] ?? '' ),
+            absint( $v['numero'] ?? 0 ),
+            sanitize_text_field( $v['creado_en'] ?? current_time( 'mysql' ) ),
+            floatval( $v['total'] ?? 0 ),
+            ! empty( $v['es_devolucion'] ) ? 1 : 0,
+            wp_json_encode( $v['metodos'] ?? [] ),
+            wp_json_encode( $v['lineas'] ?? [] )
+        ) ) !== false;
+    }
+
+    public static function get_ventas( $args = [] ) {
+        global $wpdb;
+        $defaults = [ 'desde' => '', 'hasta' => '', 'per_page' => 50, 'paged' => 1 ];
+        $args     = wp_parse_args( $args, $defaults );
+        $where    = '1=1';
+        $values   = [];
+        if ( '' !== $args['desde'] ) {
+            $where   .= ' AND creado_en >= %s';
+            $values[] = $args['desde'] . ' 00:00:00';
+        }
+        if ( '' !== $args['hasta'] ) {
+            $where   .= ' AND creado_en <= %s';
+            $values[] = $args['hasta'] . ' 23:59:59';
+        }
+        $values[] = max( 1, (int) $args['per_page'] );
+        $values[] = ( max( 1, (int) $args['paged'] ) - 1 ) * max( 1, (int) $args['per_page'] );
+        $sql = "SELECT * FROM {$wpdb->prefix}gpi_ventas WHERE $where ORDER BY creado_en DESC LIMIT %d OFFSET %d";
+        return $wpdb->get_results( $wpdb->prepare( $sql, ...$values ) );
+    }
+
+    public static function count_ventas( $desde = '', $hasta = '' ) {
+        global $wpdb;
+        $where  = '1=1';
+        $values = [];
+        if ( '' !== $desde ) {
+            $where   .= ' AND creado_en >= %s';
+            $values[] = $desde . ' 00:00:00';
+        }
+        if ( '' !== $hasta ) {
+            $where   .= ' AND creado_en <= %s';
+            $values[] = $hasta . ' 23:59:59';
+        }
+        $sql = "SELECT COUNT(*) FROM {$wpdb->prefix}gpi_ventas WHERE $where";
+        return (int) ( $values ? $wpdb->get_var( $wpdb->prepare( $sql, ...$values ) ) : $wpdb->get_var( $sql ) );
+    }
+
+    public static function get_venta( $id ) {
+        global $wpdb;
+        return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}gpi_ventas WHERE id = %d", $id ) );
+    }
+
+    /** Totales, por día, por forma de pago y más vendidos, igual que el informe del teléfono. */
+    public static function get_informes( $desde, $hasta ) {
+        global $wpdb;
+        $filas = $wpdb->get_results( $wpdb->prepare(
+            "SELECT total, es_devolucion, metodos, lineas, DATE(creado_en) AS dia
+             FROM {$wpdb->prefix}gpi_ventas WHERE creado_en >= %s AND creado_en <= %s ORDER BY creado_en ASC",
+            $desde . ' 00:00:00', $hasta . ' 23:59:59'
+        ) );
+
+        $total        = 0.0;
+        $tickets      = 0;
+        $devoluciones = 0;
+        $por_metodo   = [];
+        $por_dia      = [];
+        $productos    = [];
+
+        foreach ( $filas as $f ) {
+            $total += (float) $f->total;
+            if ( $f->es_devolucion ) {
+                $devoluciones++;
+            } else {
+                $tickets++;
+            }
+            foreach ( (array) json_decode( $f->metodos, true ) as $metodo => $importe ) {
+                $por_metodo[ $metodo ] = ( $por_metodo[ $metodo ] ?? 0 ) + (float) $importe;
+            }
+            if ( ! isset( $por_dia[ $f->dia ] ) ) {
+                $por_dia[ $f->dia ] = [ 'total' => 0.0, 'tickets' => 0 ];
+            }
+            $por_dia[ $f->dia ]['total'] += (float) $f->total;
+            $por_dia[ $f->dia ]['tickets']++;
+            foreach ( (array) json_decode( $f->lineas, true ) as $linea ) {
+                $nombre = $linea['nombre'] ?? '?';
+                if ( ! isset( $productos[ $nombre ] ) ) {
+                    $productos[ $nombre ] = [ 'cantidad' => 0.0, 'total' => 0.0 ];
+                }
+                $productos[ $nombre ]['cantidad'] += (float) ( $linea['cantidad'] ?? 0 );
+                $productos[ $nombre ]['total']    += (float) ( $linea['total'] ?? 0 );
+            }
+        }
+
+        uasort( $productos, fn( $a, $b ) => $b['total'] <=> $a['total'] );
+
+        return [
+            'tickets'      => $tickets,
+            'devoluciones' => $devoluciones,
+            'total'        => round( $total, 2 ),
+            'por_metodo'   => $por_metodo,
+            'por_dia'      => $por_dia,
+            'top'          => array_slice( $productos, 0, 10, true ),
+        ];
     }
 }

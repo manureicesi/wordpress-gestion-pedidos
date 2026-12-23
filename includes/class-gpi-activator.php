@@ -35,6 +35,12 @@ class GPI_Activator {
         if ( ! in_array( 'etiqueta_id', $cols ) ) {
             $wpdb->query( "ALTER TABLE $table ADD COLUMN etiqueta_id SMALLINT UNSIGNED NULL DEFAULT NULL" );
         }
+        if ( ! in_array( 'wc_customer_id', $cols ) ) {
+            $wpdb->query( "ALTER TABLE $table ADD COLUMN wc_customer_id BIGINT UNSIGNED NULL DEFAULT NULL" );
+        }
+        if ( ! in_array( 'wc_product_id', $cols ) ) {
+            $wpdb->query( "ALTER TABLE $table ADD COLUMN wc_product_id BIGINT UNSIGNED NULL DEFAULT NULL" );
+        }
 
         // ── gpi_estados columns ───────────────────────────────────────────
         $estados_table = $wpdb->prefix . 'gpi_estados';
@@ -47,6 +53,9 @@ class GPI_Activator {
 
         // ── gpi_etiquetas table ───────────────────────────────────────────
         self::create_etiquetas_table();
+
+        // ── gpi_stock / gpi_ventas tables (lo que sube el TPV) ────────────
+        self::create_tpv_tables();
     }
 
     private static function create_tables() {
@@ -68,6 +77,8 @@ class GPI_Activator {
             pagado      TINYINT(1)      NOT NULL DEFAULT 0,
             telefono    VARCHAR(30)     NOT NULL DEFAULT '',
             email       VARCHAR(150)    NOT NULL DEFAULT '',
+            wc_customer_id BIGINT UNSIGNED NULL DEFAULT NULL,
+            wc_product_id  BIGINT UNSIGNED NULL DEFAULT NULL,
             PRIMARY KEY (id),
             KEY idx_numero (numero),
             KEY idx_estado (estado_id),
@@ -118,6 +129,41 @@ class GPI_Activator {
 
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
+    }
+
+    private static function create_tpv_tables() {
+        global $wpdb;
+        $charset = $wpdb->get_charset_collate();
+
+        $sql_stock = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}gpi_stock (
+            id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            sku            VARCHAR(64)     NOT NULL,
+            nombre         VARCHAR(190)    NOT NULL,
+            stock          DECIMAL(12,3)   NOT NULL DEFAULT 0,
+            precio         DECIMAL(10,2)   NOT NULL DEFAULT 0,
+            actualizado_en DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY idx_sku (sku)
+        ) $charset;";
+
+        $sql_ventas = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}gpi_ventas (
+            id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            tpv_id        VARCHAR(64)     NOT NULL,
+            numero        BIGINT          NOT NULL,
+            creado_en     DATETIME        NOT NULL,
+            total         DECIMAL(10,2)   NOT NULL DEFAULT 0,
+            es_devolucion TINYINT(1)      NOT NULL DEFAULT 0,
+            metodos       TEXT            NOT NULL,
+            lineas        LONGTEXT        NOT NULL,
+            recibido_en   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY idx_tpv (tpv_id),
+            KEY idx_fecha (creado_en)
+        ) $charset;";
+
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+        dbDelta( $sql_stock );
+        dbDelta( $sql_ventas );
     }
 
     private static function insert_default_estados() {

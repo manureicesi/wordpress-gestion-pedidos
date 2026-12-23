@@ -22,6 +22,9 @@ class GPI_Rest {
         $this->ruta( '/pedidos/(?P<id>\d+)', 'GET', 'detalle' );
         $this->ruta( '/pedidos/(?P<id>\d+)/estado', 'POST', 'cambiar_estado' );
         $this->ruta( '/pedidos/(?P<id>\d+)/pagado', 'POST', 'marcar_pagado' );
+        // Lo que comparte el TPV para no llevar dos webs distintas con datos separados.
+        $this->ruta( '/stock', 'POST', 'subir_stock' );
+        $this->ruta( '/ventas', 'POST', 'subir_venta' );
     }
 
     private function ruta( $path, $method, $callback ) {
@@ -119,6 +122,26 @@ class GPI_Rest {
         return $this->detalle( $r );
     }
 
+    /** El TPV manda el stock de todos los artículos modificados de una vez. */
+    public function subir_stock( WP_REST_Request $r ) {
+        $items = $r['items'];
+        if ( ! is_array( $items ) ) {
+            return new WP_Error( 'gpi_stock', 'Faltan los artículos.', [ 'status' => 400 ] );
+        }
+        GPI_Database::upsert_stock( $items );
+        return [ 'recibidos' => count( $items ) ];
+    }
+
+    /** El TPV manda un tique a la vez; repetir el mismo id no lo duplica. */
+    public function subir_venta( WP_REST_Request $r ) {
+        $v = $r->get_json_params();
+        if ( empty( $v['id'] ) ) {
+            return new WP_Error( 'gpi_venta', 'Falta el identificador del tique.', [ 'status' => 400 ] );
+        }
+        GPI_Database::upsert_venta( $v );
+        return [ 'ok' => true ];
+    }
+
     public function marcar_pagado( WP_REST_Request $r ) {
         $pedido = GPI_Database::get_pedido( (int) $r['id'] );
         if ( ! $pedido ) {
@@ -149,6 +172,8 @@ class GPI_Rest {
             'estado'      => (string) $p->estado_nombre,
             'color'       => (string) ( $p->estado_color ?? '' ),
             'etiqueta'    => (string) ( $p->etiqueta_nombre ?? '' ),
+            'wc_customer_id' => (int) ( $p->wc_customer_id ?? 0 ),
+            'wc_product_id'  => (int) ( $p->wc_product_id ?? 0 ),
             'creado_en'   => $p->creado_en,
             'seguimiento' => GPI_Pedido::get_tracking_url( $p->numero ),
         ];

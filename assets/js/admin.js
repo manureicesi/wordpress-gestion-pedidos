@@ -63,6 +63,10 @@
     var $list = $('#gpi-solicitante-ac');
     clearTimeout(gpiAcTimer);
 
+    // Si se toca a mano después de elegir un cliente de la tienda, ya no es ese cliente.
+    $('#wc_customer_id').val(0);
+    $('#gpi-cliente-web').hide();
+
     if (q.length < 3) {
       $list.hide().empty();
       return;
@@ -80,11 +84,61 @@
             var parts = [c.solicitante];
             if (c.telefono) parts.push(c.telefono);
             if (c.email)    parts.push(c.email);
+            if (c.wc_customer_id) parts.push('🔗 tienda');
             var $item = $('<div class="gpi-ac-item">').text(parts.join(' — ')).data('contact', c);
             $item.on('click', function () {
               $('#solicitante').val(c.solicitante);
               $('#telefono').val(c.telefono || '');
               $('#email').val(c.email || '');
+              $('#wc_customer_id').val(c.wc_customer_id || 0);
+              $('#gpi-cliente-web').toggle(!!c.wc_customer_id).text(c.wc_customer_id ? '🔗 Cliente de la tienda' : '');
+              $list.hide().empty();
+            });
+            $list.append($item);
+          });
+          $list.show();
+        } else {
+          $list.hide();
+        }
+      });
+    }, 300);
+  });
+
+  // ── Autocomplete producto (enlazar con un artículo de la tienda) ────────
+  var gpiProdTimer = null;
+
+  $('#producto').on('input', function () {
+    var q     = $(this).val();
+    var $list = $('#gpi-producto-ac');
+    clearTimeout(gpiProdTimer);
+
+    $('#wc_product_id').val(0);
+    $('#gpi-producto-sel').hide();
+
+    if (q.length < 2) {
+      $list.hide().empty();
+      return;
+    }
+
+    gpiProdTimer = setTimeout(function () {
+      $.post(GPI.ajax_url, {
+        action: 'gpi_buscar_productos',
+        nonce:   GPI.nonce,
+        q:       q,
+      }, function (res) {
+        $list.empty();
+        if (res.success && res.data.length) {
+          res.data.forEach(function (p) {
+            var etiqueta = p.nombre + ' — ' + Number(p.precio).toFixed(2) + ' €';
+            var $item = $('<div class="gpi-ac-item">').text(etiqueta);
+            $item.on('click', function () {
+              $('#producto').val(p.nombre);
+              $('#wc_product_id').val(p.id);
+              $('#gpi-producto-sel').show().text('🔗 ' + p.nombre);
+              var $presupuesto = $('#presupuesto');
+              if (!$presupuesto.val()) {
+                $presupuesto.val(Number(p.precio).toFixed(2));
+              }
               $list.hide().empty();
             });
             $list.append($item);
@@ -100,6 +154,7 @@
   $(document).on('click', function (e) {
     if (!$(e.target).closest('.gpi-ac-wrap').length) {
       $('#gpi-solicitante-ac').hide();
+      $('#gpi-producto-ac').hide();
     }
   });
 

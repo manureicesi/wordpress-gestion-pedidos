@@ -14,6 +14,8 @@
           <input type="text" id="solicitante" name="solicitante" required maxlength="150" placeholder="Nombre de quien realiza el pedido" autocomplete="off">
           <div id="gpi-solicitante-ac" class="gpi-ac-dropdown"></div>
         </div>
+        <input type="hidden" id="wc_customer_id" name="wc_customer_id" value="0">
+        <p class="description" id="gpi-cliente-web" style="display:none">🔗 Cliente de la tienda</p>
       </div>
 
       <div class="gpi-form-row">
@@ -24,6 +26,16 @@
       <div class="gpi-form-row">
         <label for="email">Email</label>
         <input type="email" id="email" name="email" maxlength="150" placeholder="correo@ejemplo.com">
+      </div>
+
+      <div class="gpi-form-row">
+        <label for="producto">Producto de la tienda</label>
+        <div class="gpi-ac-wrap">
+          <input type="text" id="producto" placeholder="Buscar un producto para enlazarlo (opcional)" autocomplete="off">
+          <div id="gpi-producto-ac" class="gpi-ac-dropdown"></div>
+        </div>
+        <input type="hidden" id="wc_product_id" name="wc_product_id" value="0">
+        <p class="description" id="gpi-producto-sel" style="display:none"></p>
       </div>
 
       <div class="gpi-form-row">

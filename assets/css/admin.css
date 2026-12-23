@@ -380,3 +380,11 @@
 .gpi-cert-ko { color:#991b1b; font-weight:600; }
 .gpi-cert-instrucciones { margin:10px 0; padding:8px 12px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; }
 .gpi-cert-instrucciones summary { cursor:pointer; }
+
+/* ── Informes ───────────────────────────────────────────────────────────── */
+.gpi-metodo-row { display:flex; justify-content:space-between; padding:6px 0; border-top:1px solid #f1f5f9; }
+.gpi-dia-row { display:flex; align-items:center; gap:10px; padding:4px 0; }
+.gpi-dia-fecha { width:48px; color:#6b7280; font-size:13px; }
+.gpi-dia-barra { flex:1; background:#f1f5f9; border-radius:4px; height:14px; overflow:hidden; }
+.gpi-dia-barra div { background:#2563eb; height:100%; border-radius:4px; }
+.gpi-dia-total { width:90px; text-align:right; font-variant-numeric:tabular-nums; }

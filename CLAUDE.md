@@ -19,7 +19,7 @@ includes/
   class-gpi-pedido.php              Generación de número de pedido, URL tracking
   class-gpi-qr.php                  Generación de QR para tickets
   class-gpi-print.php               Renderizado del ticket de impresión
-  class-gpi-rest.php                API REST (wc-gpi/v1) para el TPV de la tienda
+  class-gpi-rest.php                API REST (wc-gpi/v1) para el TPV de la tienda: pedidos, stock y tiques
 admin/
   class-gpi-admin.php               Menús WP, AJAX handlers, lógica admin
   views/
@@ -27,6 +27,10 @@ admin/
     nuevo-pedido.php                Formulario de creación
     editar-pedido.php               Formulario de edición + historial
     ajustes.php                     Config general + gestión estados + etiquetas
+    stock.php                       Stock que sube el TPV (gpi_stock)
+    tickets.php                     Tiques que sube el TPV (gpi_ventas)
+    ticket-detalle.php              Detalle de un tique (líneas y formas de pago)
+    informes.php                    Totales, por día, por forma de pago y más vendidos
 public/
   class-gpi-public.php              Shortcode [gpi_estado_pedido] para tracking
 templates/
@@ -42,10 +46,12 @@ assets/
 ```
 
 ## Tablas en la BD
-- `{prefix}gpi_pedidos` — pedidos con campos: id, numero, solicitante, descripcion, estado_id, etiqueta_id, notas, creado_por, creado_en, actualizado_en, presupuesto, pagado, telefono, email
+- `{prefix}gpi_pedidos` — pedidos con campos: id, numero, solicitante, descripcion, estado_id, etiqueta_id, notas, creado_por, creado_en, actualizado_en, presupuesto, pagado, telefono, email, wc_customer_id (nullable, enlaza con un cliente de WooCommerce), wc_product_id (nullable, enlaza con un producto)
 - `{prefix}gpi_estados` — estados con: id, nombre, slug, color, orden, activo, ocultar_por_defecto
 - `{prefix}gpi_etiquetas` — etiquetas con: id, nombre, color, activo
 - `{prefix}gpi_historial` — historial de cambios de estado por pedido
+- `{prefix}gpi_stock` — stock que sube el TPV, por SKU: sku (único), nombre, stock, precio, actualizado_en
+- `{prefix}gpi_ventas` — tiques que sube el TPV: tpv_id (único, evita duplicados si se repite el envío), numero, creado_en, total, es_devolucion, metodos (JSON), lineas (JSON)
 
 ## Constantes
 - `GPI_VERSION` — versión del plugin
@@ -68,6 +74,8 @@ assets/
 - `gpi_save_estado_item` — crear/actualizar estado
 - `gpi_delete_estado_item` — eliminar estado (rechaza si tiene pedidos)
 - `gpi_mover_estado` — reordenar estado (up/down)
+- `gpi_buscar_solicitantes` — autocompletar en «Nuevo pedido»/«Editar pedido»: mezcla el historial propio con clientes reales de WooCommerce (`GPI_Database::search_wc_clientes`), marcando los de la tienda para enlazarlos (`wc_customer_id`)
+- `gpi_buscar_productos` — autocompletar de producto a enlazar (`wc_product_id`), vía `wc_get_products()`; al elegir uno rellena el presupuesto con su precio si está vacío
 - `gpi_ticket_data` — datos JSON de un pedido para el ticket ESC/POS
 - `gpi_qz_certificado` / `gpi_qz_firmar` — firma de QZ Tray (certificado de wp-config.php o de Ajustes, ver `GPI_Admin::get_qz_credentials()`)
 
@@ -80,6 +88,8 @@ assets/
 ## API REST
 - Espacio `wc-gpi/v1` (el prefijo `wc-` hace que valgan las claves REST de WooCommerce)
 - La usa el TPV: cambiar rutas o campos rompe la integración
+- `POST /stock` — el TPV sube de una vez el stock de los artículos modificados (`GPI_Database::upsert_stock`)
+- `POST /ventas` — el TPV sube un tique a la vez; repetir el mismo `id` solo lo actualiza, no lo duplica (`GPI_Database::upsert_venta`)
 
 ## Flujo de datos principal
 1. `plugins_loaded` → `gpi_run()` → `GPI_Activator::maybe_upgrade()` (migraciones) + init Admin + Public
