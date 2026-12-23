@@ -3,10 +3,11 @@
 Plugin WordPress para gestión de pedidos internos con control de estados, 
 resguardo imprimible en impresora de tickets (thermal) y shortcode público de seguimiento.
 
-Comando para crear directorio del plugin e instalarlo:
+Comando para crear el ZIP del plugin e instalarlo (actualiza primero con `git pull`: el ZIP sale de lo
+que haya en el último commit, no de la copia de trabajo, así nunca falta un archivo nuevo):
 
 ```
-PLUGIN=gestion-pedidos-internos && DEST="$(pwd)/${PLUGIN}.zip" && zip -r "$DEST" . --exclude "*.git*" --exclude ".gitignore" --exclude "*.DS_Store" --exclude "README.md" && echo "✓ ZIP creado en $DEST"
+git pull && PLUGIN=gestion-pedidos-internos && DEST="$(pwd)/${PLUGIN}.zip" && rm -f "$DEST" && git archive --format=zip --prefix="${PLUGIN}/" -o "$DEST" HEAD -- . ":!CLAUDE.md" && echo "✓ ZIP creado en $DEST"
 ```
 
 ---
