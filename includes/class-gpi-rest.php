@@ -149,6 +149,8 @@ class GPI_Rest {
             'estado'      => (string) $p->estado_nombre,
             'color'       => (string) ( $p->estado_color ?? '' ),
             'etiqueta'    => (string) ( $p->etiqueta_nombre ?? '' ),
+            'wc_customer_id' => (int) ( $p->wc_customer_id ?? 0 ),
+            'wc_product_id'  => (int) ( $p->wc_product_id ?? 0 ),
             'creado_en'   => $p->creado_en,
             'seguimiento' => GPI_Pedido::get_tracking_url( $p->numero ),
         ];

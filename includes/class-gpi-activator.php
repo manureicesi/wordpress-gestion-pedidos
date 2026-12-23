@@ -35,6 +35,12 @@ class GPI_Activator {
         if ( ! in_array( 'etiqueta_id', $cols ) ) {
             $wpdb->query( "ALTER TABLE $table ADD COLUMN etiqueta_id SMALLINT UNSIGNED NULL DEFAULT NULL" );
         }
+        if ( ! in_array( 'wc_customer_id', $cols ) ) {
+            $wpdb->query( "ALTER TABLE $table ADD COLUMN wc_customer_id BIGINT UNSIGNED NULL DEFAULT NULL" );
+        }
+        if ( ! in_array( 'wc_product_id', $cols ) ) {
+            $wpdb->query( "ALTER TABLE $table ADD COLUMN wc_product_id BIGINT UNSIGNED NULL DEFAULT NULL" );
+        }
 
         // ── gpi_estados columns ───────────────────────────────────────────
         $estados_table = $wpdb->prefix . 'gpi_estados';
@@ -68,6 +74,8 @@ class GPI_Activator {
             pagado      TINYINT(1)      NOT NULL DEFAULT 0,
             telefono    VARCHAR(30)     NOT NULL DEFAULT '',
             email       VARCHAR(150)    NOT NULL DEFAULT '',
+            wc_customer_id BIGINT UNSIGNED NULL DEFAULT NULL,
+            wc_product_id  BIGINT UNSIGNED NULL DEFAULT NULL,
             PRIMARY KEY (id),
             KEY idx_numero (numero),
             KEY idx_estado (estado_id),

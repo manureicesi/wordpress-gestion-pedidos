@@ -31,6 +31,7 @@ class GPI_Admin {
 
         // Autocomplete solicitantes
         add_action( 'wp_ajax_gpi_buscar_solicitantes', [ $this, 'ajax_buscar_solicitantes' ] );
+        add_action( 'wp_ajax_gpi_buscar_productos',    [ $this, 'ajax_buscar_productos' ] );
 
         // Admin-post
         add_action( 'admin_post_gpi_save_settings', [ $this, 'save_settings' ] );
@@ -287,9 +288,11 @@ class GPI_Admin {
             'notas'       => sanitize_textarea_field( wp_unslash( $_POST['notas'] ?? '' ) ),
             'presupuesto' => floatval( wp_unslash( $_POST['presupuesto'] ?? 0 ) ),
             'pagado'      => (int) ( wp_unslash( $_POST['pagado'] ?? 0 ) ),
-            'telefono'    => sanitize_text_field( wp_unslash( $_POST['telefono'] ?? '' ) ),
-            'email'       => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
-            'etiqueta_id' => absint( wp_unslash( $_POST['etiqueta_id'] ?? 0 ) ),
+            'telefono'       => sanitize_text_field( wp_unslash( $_POST['telefono'] ?? '' ) ),
+            'email'          => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
+            'etiqueta_id'    => absint( wp_unslash( $_POST['etiqueta_id'] ?? 0 ) ),
+            'wc_customer_id' => absint( wp_unslash( $_POST['wc_customer_id'] ?? 0 ) ),
+            'wc_product_id'  => absint( wp_unslash( $_POST['wc_product_id'] ?? 0 ) ),
         ] );
         if ( $id ) {
             wp_send_json_success( [ 'id' => $id, 'numero' => $numero, 'redirect' => admin_url( 'admin.php?page=gpi-pedidos' ) ] );
@@ -310,9 +313,11 @@ class GPI_Admin {
             'notas'       => sanitize_textarea_field( wp_unslash( $_POST['notas'] ?? '' ) ),
             'presupuesto' => floatval( wp_unslash( $_POST['presupuesto'] ?? 0 ) ),
             'pagado'      => (int) ( wp_unslash( $_POST['pagado'] ?? 0 ) ),
-            'telefono'    => sanitize_text_field( wp_unslash( $_POST['telefono'] ?? '' ) ),
-            'email'       => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
-            'etiqueta_id' => absint( wp_unslash( $_POST['etiqueta_id'] ?? 0 ) ),
+            'telefono'       => sanitize_text_field( wp_unslash( $_POST['telefono'] ?? '' ) ),
+            'email'          => sanitize_email( wp_unslash( $_POST['email'] ?? '' ) ),
+            'etiqueta_id'    => absint( wp_unslash( $_POST['etiqueta_id'] ?? 0 ) ),
+            'wc_customer_id' => absint( wp_unslash( $_POST['wc_customer_id'] ?? 0 ) ),
+            'wc_product_id'  => absint( wp_unslash( $_POST['wc_product_id'] ?? 0 ) ),
         ] );
         if ( $updated ) {
             wp_send_json_success( [ 'redirect' => admin_url( 'admin.php?page=gpi-pedidos' ) ] );
@@ -541,6 +546,15 @@ class GPI_Admin {
             wp_send_json_success( [] );
         }
         wp_send_json_success( GPI_Database::search_solicitantes( $q ) );
+    }
+
+    public function ajax_buscar_productos() {
+        $this->verify_nonce();
+        $q = sanitize_text_field( wp_unslash( $_POST['q'] ?? '' ) );
+        if ( strlen( $q ) < 2 ) {
+            wp_send_json_success( [] );
+        }
+        wp_send_json_success( GPI_Database::search_wc_productos( $q ) );
     }
 
     public function ajax_delete_etiqueta() {

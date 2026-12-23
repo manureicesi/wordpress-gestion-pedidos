@@ -42,7 +42,7 @@ assets/
 ```
 
 ## Tablas en la BD
-- `{prefix}gpi_pedidos` — pedidos con campos: id, numero, solicitante, descripcion, estado_id, etiqueta_id, notas, creado_por, creado_en, actualizado_en, presupuesto, pagado, telefono, email
+- `{prefix}gpi_pedidos` — pedidos con campos: id, numero, solicitante, descripcion, estado_id, etiqueta_id, notas, creado_por, creado_en, actualizado_en, presupuesto, pagado, telefono, email, wc_customer_id (nullable, enlaza con un cliente de WooCommerce), wc_product_id (nullable, enlaza con un producto)
 - `{prefix}gpi_estados` — estados con: id, nombre, slug, color, orden, activo, ocultar_por_defecto
 - `{prefix}gpi_etiquetas` — etiquetas con: id, nombre, color, activo
 - `{prefix}gpi_historial` — historial de cambios de estado por pedido
@@ -68,6 +68,8 @@ assets/
 - `gpi_save_estado_item` — crear/actualizar estado
 - `gpi_delete_estado_item` — eliminar estado (rechaza si tiene pedidos)
 - `gpi_mover_estado` — reordenar estado (up/down)
+- `gpi_buscar_solicitantes` — autocompletar en «Nuevo pedido»/«Editar pedido»: mezcla el historial propio con clientes reales de WooCommerce (`GPI_Database::search_wc_clientes`), marcando los de la tienda para enlazarlos (`wc_customer_id`)
+- `gpi_buscar_productos` — autocompletar de producto a enlazar (`wc_product_id`), vía `wc_get_products()`; al elegir uno rellena el presupuesto con su precio si está vacío
 - `gpi_ticket_data` — datos JSON de un pedido para el ticket ESC/POS
 - `gpi_qz_certificado` / `gpi_qz_firmar` — firma de QZ Tray (certificado de wp-config.php o de Ajustes, ver `GPI_Admin::get_qz_credentials()`)
 
