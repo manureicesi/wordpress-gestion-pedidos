@@ -72,6 +72,17 @@
             <p class="description">La URL de seguimiento siempre aparece en el ticket aunque el QR esté desactivado.</p>
           </td>
         </tr>
+        <tr>
+          <th scope="row"><label for="gpi_whatsapp_mensaje">Mensaje de WhatsApp</label></th>
+          <td>
+            <?php $wa_msg = get_option( 'gpi_whatsapp_mensaje', 'Hola {solicitante}, te escribimos por tu pedido {numero}.' ); ?>
+            <textarea name="gpi_whatsapp_mensaje" id="gpi_whatsapp_mensaje" rows="3" class="large-text" maxlength="1000"><?php echo esc_textarea( $wa_msg ); ?></textarea>
+            <p class="description">
+              Texto que se rellena al pulsar el botón 💬 de un pedido con teléfono (abre WhatsApp con el mensaje ya escrito).
+              Puedes usar: <code>{solicitante}</code>, <code>{numero}</code>, <code>{descripcion}</code>, <code>{presupuesto}</code>, <code>{url}</code> (enlace de seguimiento).
+            </p>
+          </td>
+        </tr>
       </table>
 
       <!-- ── Impresora térmica (QZ Tray / ESC/POS) ─────────────────────── -->

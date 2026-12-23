@@ -16,7 +16,7 @@ includes/
   class-gpi-activator.php           Activación, tablas DB, migraciones (maybe_upgrade)
   class-gpi-database.php            Toda la lógica de acceso a datos (estático)
   class-gpi-estados.php             Helper para badges de estado (contraste color)
-  class-gpi-pedido.php              Generación de número de pedido, URL tracking
+  class-gpi-pedido.php              Generación de número de pedido, URL tracking, enlace de WhatsApp
   class-gpi-qr.php                  Generación de QR para tickets
   class-gpi-print.php               Renderizado del ticket de impresión
   class-gpi-rest.php                API REST (wc-gpi/v1) para el TPV de la tienda: pedidos, stock y tiques
@@ -68,7 +68,7 @@ assets/
 - `gpi_cambiar_estado` — cambiar estado de un pedido (registra historial)
 - `gpi_eliminar_pedido` — eliminar pedido y su historial
 - `gpi_imprimir_ticket` — renderizar ticket (ventana popup)
-- `gpi_toggle_pagado` — toggle campo pagado
+- `gpi_toggle_pagado` — alterna el campo pagado; si llega `presupuesto` lo guarda también (pedido sin precio aún) y si llega `pagado` fija ese valor en vez de alternar
 - `gpi_save_etiqueta` — crear/actualizar etiqueta
 - `gpi_delete_etiqueta` — eliminar etiqueta
 - `gpi_save_estado_item` — crear/actualizar estado
@@ -103,6 +103,7 @@ assets/
 - `gpi_qz_impresora`, `gpi_qz_columnas` (vacío = automático según `gpi_ticket_ancho`), `gpi_qz_codificacion` (cp858|cp850|cp1252), `gpi_qz_codepage` (override ESC t), `gpi_qz_cajon`, `gpi_qz_copias`, `gpi_qz_auto`, `gpi_qz_barcode`, `gpi_qz_iva`
 - `gpi_ticket_comercio`, `gpi_ticket_cabecera`, `gpi_ticket_pie` — textos del ticket ESC/POS
 - `gpi_qz_cert`, `gpi_qz_key` — certificado y clave privada PEM (autoload = no; la clave nunca se envía al navegador)
+- `gpi_whatsapp_mensaje` — plantilla del botón 💬 de un pedido; placeholders `{solicitante}`, `{numero}`, `{descripcion}`, `{presupuesto}`, `{url}` (`GPI_Pedido::whatsapp_url()`)
 
 ## Patrones a seguir
 - Todo acceso a DB pasa por `GPI_Database` (métodos estáticos)

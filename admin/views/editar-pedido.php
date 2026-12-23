@@ -1,6 +1,9 @@
 <?php if ( ! defined( 'ABSPATH' ) ) exit; ?>
 <div class="wrap gpi-wrap">
-  <h1>Editar Pedido <?php echo esc_html( $pedido->numero ); ?></h1>
+  <h1 class="wp-heading-inline">Editar Pedido <?php echo esc_html( $pedido->numero ); ?></h1>
+  <?php if ( $wa = GPI_Pedido::whatsapp_url( $pedido ) ) : ?>
+    <a href="<?php echo esc_url( $wa ); ?>" target="_blank" rel="noopener" class="page-title-action">💬 Enviar WhatsApp</a>
+  <?php endif; ?>
   <hr class="wp-header-end">
 
   <div class="gpi-card">
