@@ -90,6 +90,8 @@ assets/
 - La usa el TPV: cambiar rutas o campos rompe la integración
 - `POST /stock` — el TPV sube de una vez el stock de los artículos modificados (`GPI_Database::upsert_stock`)
 - `POST /ventas` — el TPV sube un tique a la vez; repetir el mismo `id` solo lo actualiza, no lo duplica (`GPI_Database::upsert_venta`)
+- `POST /pedidos/{id}` — edita un pedido ya creado (cliente, descripción, presupuesto, teléfono, email, notas, etiqueta): lo mismo que «Editar pedido» en el escritorio, para que el TPV no tenga que entrar en la web (`GPI_Rest::editar`, desde la versión 1.8.0)
+- Cada pedido que devuelve la API (`lista`, `detalle`, `crear`, `editar`...) trae un campo `whatsapp` con la URL `wa.me` ya montada (`GPI_Pedido::whatsapp_url`), o `null` si no tiene teléfono
 
 ## Flujo de datos principal
 1. `plugins_loaded` → `gpi_run()` → `GPI_Activator::maybe_upgrade()` (migraciones) + init Admin + Public
