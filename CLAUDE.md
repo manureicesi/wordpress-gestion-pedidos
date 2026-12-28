@@ -91,6 +91,7 @@ assets/
 - `POST /stock` — el TPV sube de una vez el stock de los artículos modificados (`GPI_Database::upsert_stock`)
 - `POST /ventas` — el TPV sube un tique a la vez; repetir el mismo `id` solo lo actualiza, no lo duplica (`GPI_Database::upsert_venta`)
 - `POST /pedidos/{id}` — edita un pedido ya creado (cliente, descripción, presupuesto, teléfono, email, notas, etiqueta): lo mismo que «Editar pedido» en el escritorio, para que el TPV no tenga que entrar en la web (`GPI_Rest::editar`, desde la versión 1.8.0)
+- `POST /productos/imagen` — el TPV sube la foto de un artículo (`sku`, `imagen` en base64, `tipo` MIME: jpeg/png/webp); se enlaza por SKU = código de barras con un producto de WooCommerce y se pone como su imagen destacada, sustituyendo a la anterior sin acumular versiones (`GPI_Rest::subir_imagen_producto`, vía `media_handle_sideload`, desde la versión 1.9.0)
 - Cada pedido que devuelve la API (`lista`, `detalle`, `crear`, `editar`...) trae un campo `whatsapp` con la URL `wa.me` ya montada (`GPI_Pedido::whatsapp_url`), o `null` si no tiene teléfono
 
 ## Flujo de datos principal
